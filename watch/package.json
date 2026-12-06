@@ -1,0 +1,51 @@
+{
+  "name": "pebble-muse",
+  "author": "TAEJUNG NOH",
+  "version": "1.0.0",
+  "keywords": ["pebble-app"],
+  "private": true,
+  "dependencies": {},
+  "pebble": {
+    "displayName": "Muse",
+    "uuid": "d7a8973c-240f-4ca0-87b3-45de4849ecff",
+    "sdkVersion": "3",
+    "enableMultiJS": false,
+    "targetPlatforms": ["emery"],
+    "watchapp": {
+      "watchface": false
+    },
+    "messageKeys": {
+      "CMD": 1,
+      "TEXT": 2,
+      "STATUS": 3,
+      "IDX": 4,
+      "TOTAL": 5,
+      "FROMME": 6,
+      "HIST": 7,
+      "ERRMSG": 8
+    },
+    "companionApp": {
+      "android": {
+        "url": "https://github.com/notaejung-dev/pebble-muse/releases/latest",
+        "apps": [
+          { "package": "dev.notaejung.musehelper" }
+        ]
+      }
+    },
+    "resources": {
+      "media": [
+        {
+          "name": "MENU_ICON",
+          "type": "bitmap",
+          "file": "images/menu_icon.png",
+          "menuIcon": true
+        },
+        {
+          "name": "MUSE_BIG",
+          "type": "bitmap",
+          "file": "images/muse_big.png"
+        }
+      ]
+    }
+  }
+}

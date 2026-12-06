@@ -29,5 +29,14 @@
                 <action android:name="android.service.notification.NotificationListenerService" />
             </intent-filter>
         </service>
+
+        <!-- 시계 Muse 앱과 주고받는 서비스 (Pebble 앱이 시계 앱이 열려 있는 동안 연결함) -->
+        <service
+            android:name=".MusePebbleService"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="io.rebble.pebblekit2.RECEIVE_DATA_FROM_WATCH" />
+            </intent-filter>
+        </service>
     </application>
 </manifest>

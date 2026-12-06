@@ -61,7 +61,7 @@ class MainActivity : Activity() {
     private fun handleAutoSend(i: Intent?) {
         if (!BuildConfig.DEBUG) return
         val text = i?.getStringExtra("auto_send") ?: return
-        lastResult = ReplyStore.send(this, text)
+        lastResult = ReplyStore.send(this, text).message
         render()
     }
 
@@ -116,7 +116,7 @@ class MainActivity : Activity() {
         button("Muse에게 보내기") {
             val text = input.text.toString().trim()
             if (text.isEmpty()) return@button
-            lastResult = ReplyStore.send(this, text)
+            lastResult = ReplyStore.send(this, text).message
             input.setText("")
             render()
         }

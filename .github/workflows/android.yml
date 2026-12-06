@@ -1,5 +1,5 @@
 # 폰 도우미 앱 빌드 + 가상 폰 자동 시험 + 결과 올리기
-name: Build Muse helper
+name: Build Muse helper and watch app
 
 on:
   push:
@@ -22,7 +22,7 @@ jobs:
 
       - uses: gradle/actions/setup-gradle@v4
         with:
-          gradle-version: "8.11.1"
+          gradle-version: "8.14.3"
 
       # 저장소에 글자로 넣어 둔 서명 열쇠를 파일로 풂 (매번 같은 열쇠로 서명 → 덮어 설치 가능)
       - name: Signing key
@@ -65,13 +65,88 @@ jobs:
           git commit -q -m "CI result ${GITHUB_SHA}"
           git push -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" ci-out
 
-      # 폰에서 바로 받을 수 있게 Release(내려받기 페이지)에 앱 파일 올림
-      - name: Publish APK release
+      - uses: actions/upload-artifact@v4
         if: success()
+        with:
+          name: apk
+          path: helper/build/outputs/apk/debug/helper-debug.apk
+
+  # 시계 앱 빌드 + 에뮬레이터 화면 (Pebble SDK)
+  watch:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - name: Pebble SDK 설치
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq libsdl2-2.0-0 libpixman-1-0 libglib2.0-0 xvfb > /dev/null
+          uv tool install pebble-tool
+          yes | pebble sdk install latest
+          pebble --version
+      - name: 빌드 (실제 앱 + 화면 확인용 DEMO 앱)
+        working-directory: watch
+        run: |
+          mkdir -p ../shots
+          pebble build 2>&1 | tee ../shots/build.log
+          cp build/watch.pbw ../Muse.pbw 2>/dev/null || cp build/*.pbw ../Muse.pbw
+          # DEMO: 예시 대화가 들어간 버전 (에뮬레이터는 폰이 없어서 대화를 받을 수 없음)
+          sed -i 's|#include <pebble.h>|#include <pebble.h>\n#define DEMO 1|' src/c/main.c
+          pebble build 2>&1 | tail -5 >> ../shots/build.log
+          cp build/*.pbw ../demo.pbw
+          git checkout src/c/main.c
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pbw
+          path: Muse.pbw
+      - name: 에뮬레이터 화면 찍기
+        continue-on-error: true
+        run: |
+          export DISPLAY=:99
+          Xvfb :99 -screen 0 1024x768x24 & sleep 2
+          shot() { pebble screenshot --emulator emery --no-open "shots/$1.png" >> shots/emulator.log 2>&1 || echo "screenshot $1 failed" >> shots/emulator.log; }
+          btn() { pebble emu-button --emulator emery click "$1" >> shots/emulator.log 2>&1; sleep "${2:-2}"; }
+          # 1) 실제 앱: 빈 화면(큰 그림) + 폰 연결 시도
+          (pebble install --emulator emery --logs Muse.pbw > shots/emulator-real.log 2>&1 &)
+          sleep 35
+          shot 01-real-start
+          sleep 12
+          shot 02-real-after-retry
+          # 2) DEMO 앱: 예시 대화, 위·아래 스크롤
+          (pebble install --emulator emery --logs demo.pbw > shots/emulator-demo.log 2>&1 &)
+          sleep 15
+          shot 03-demo-chat
+          btn up; shot 04-demo-up
+          btn up; shot 05-demo-up2
+          btn down; shot 06-demo-down
+          # 3) 앱 목록 아이콘
+          btn back 3; shot 07-launcher
+      - name: 화면을 ci-watch 브랜치에 올리기
+        if: always()
+        run: |
+          cp Muse.pbw shots/ 2>/dev/null || true
+          cd shots
+          git init -q -b ci-watch
+          git config user.name "ci"
+          git config user.email "ci@users.noreply.github.com"
+          git add -A
+          git commit -qm "watch ${GITHUB_SHA::7}"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" ci-watch
+
+  # 두 앱이 모두 만들어지면 내려받기 페이지(Release)에 올림
+  publish:
+    needs: [build-test, watch]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: art
+      - name: Publish release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          gh release delete latest -y --cleanup-tag || true
-          cp helper/build/outputs/apk/debug/helper-debug.apk MuseHelper.apk
-          gh release create latest MuseHelper.apk \
-            --title "Muse 도우미 (최신)" --notes "commit ${GITHUB_SHA}"
+          cp art/apk/helper-debug.apk MuseHelper.apk
+          cp art/pbw/Muse.pbw Muse.pbw
+          gh release delete latest -y --cleanup-tag -R ${{ github.repository }} || true
+          gh release create latest MuseHelper.apk Muse.pbw -R ${{ github.repository }} \
+            --title "Muse 도우미 + 시계 Muse 앱 (최신)" --notes "commit ${GITHUB_SHA}"

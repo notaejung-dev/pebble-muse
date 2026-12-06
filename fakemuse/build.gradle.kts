@@ -6,7 +6,7 @@ plugins {
 
 android {
     namespace = "dev.notaejung.fakemuse"
-    compileSdk = 35
+    compileSdk = 36
     defaultConfig {
         applicationId = "dev.notaejung.fakemuse"
         minSdk = 26
@@ -18,5 +18,11 @@ android {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
-    kotlinOptions { jvmTarget = "17" }
+}
+
+// 코틀린 컴파일 대상: 자바 17
+kotlin {
+    compilerOptions {
+        jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17)
+    }
 }

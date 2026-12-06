@@ -65,7 +65,10 @@ class MuseListener : NotificationListenerService() {
                 )
             }
             if (!fromScan) {
-                messageText(n)?.let { ReplyStore.addLog(this, false, it) }
+                messageText(n)?.let {
+                    // 새로 기록된 Muse 답이면 시계 앱으로도 보냄 (같은 알림 재표시는 제외)
+                    if (ReplyStore.addLog(this, false, it)) WatchBridge.sendMuseReply(this, it)
+                }
             }
         }
         ReplyStore.changed()
