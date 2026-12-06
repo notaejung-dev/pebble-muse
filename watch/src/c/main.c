@@ -45,6 +45,8 @@ static char s_rx[MAX_TEXT + 1];   // 여러 조각으로 온 메시지를 모으
 static int s_rx_len;
 static int s_hello_tries;
 static int s_last_cmd;
+static bool s_phone_ok;           // 폰 도우미에게서 한 번이라도 답을 받았는지
+static AppTimer *s_phone_timer;
 
 // ---------- 메시지 목록 ----------
 
@@ -203,9 +205,15 @@ static int tuple_int(const Tuple *t) {
   }
 }
 
+static void phone_timer_cb(void *data) {
+  s_phone_timer = NULL;
+  if (!s_phone_ok) set_status("폰 도우미 응답 없음");
+}
+
 static void inbox_received(DictionaryIterator *iter, void *context) {
   Tuple *st = dict_find(iter, MESSAGE_KEY_STATUS);
   if (!st) return;
+  s_phone_ok = true;
   Tuple *err = dict_find(iter, MESSAGE_KEY_ERRMSG);
   switch (tuple_int(st)) {
     case ST_HIST_BEGIN:
@@ -366,6 +374,7 @@ static void init(void) {
 #else
   set_status("폰 연결 중…");
   s_hello_timer = app_timer_register(400, hello_timer_cb, NULL);
+  s_phone_timer = app_timer_register(12000, phone_timer_cb, NULL);
 #endif
 }
 

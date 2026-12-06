@@ -1,12 +1,11 @@
 // 폰 도우미 앱 빌드 설정
 plugins {
     id("com.android.application")
-    id("org.jetbrains.kotlin.android")
 }
 
 android {
     namespace = "dev.notaejung.musehelper"
-    compileSdk = 36
+    compileSdk = 37
 
     defaultConfig {
         applicationId = "dev.notaejung.musehelper"
