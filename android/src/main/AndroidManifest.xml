@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <!-- 구글 Apps Script 주소와 통신 -->
+    <uses-permission android:name="android.permission.INTERNET" />
+    <!-- 확인할 일정·할 일이 생기면 알림 (안드로이드 13 이상은 허락 필요) -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+
+    <application
+        android:allowBackup="false"
+        android:icon="@mipmap/ic_launcher"
+        android:label="Pebble 기록"
+        android:networkSecurityConfig="@xml/network_security"
+        android:theme="@android:style/Theme.DeviceDefault.Light.DarkActionBar">
+
+        <!-- 첫 화면: 확인 대기 / 메모 목록 -->
+        <activity
+            android:name=".MainActivity"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+        <!-- 메모 한 건 자세히 -->
+        <activity android:name=".NoteActivity" android:exported="false" android:label="메모 보기" />
+        <!-- 설정 -->
+        <activity android:name=".SettingsActivity" android:exported="false" android:label="설정" />
+    </application>
+</manifest>

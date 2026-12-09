@@ -1,0 +1,69 @@
+# "Pebble 기록" 폰 앱 빌드 + 가상 폰 자동 시험 + Apps Script 점검 + 결과 올리기
+name: Build Pebble notes app
+
+on:
+  push:
+    branches: [pebble-notes]
+  workflow_dispatch:
+
+permissions:
+  contents: write   # 결과 브랜치(notes-out)와 내려받기(Release)를 올리기 위해
+
+jobs:
+  build-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      # Apps Script 코드를 가짜 구글 환경에서 점검
+      - name: Apps Script 점검
+        run: node test/gas-test.js | tee gas-test.txt
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "9.9.2"
+
+      # 저장소에 글자로 넣어 둔 서명 열쇠를 파일로 풂 (매번 같은 열쇠로 서명 → 덮어 설치 가능)
+      - name: Signing key
+        run: base64 -d ci/signing.keystore.b64 > android/signing.keystore
+
+      - name: Build APK
+        run: gradle --no-daemon :android:assembleDebug 2>&1 | tee build-log.txt; test ${PIPESTATUS[0]} -eq 0
+
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Emulator test (Android 12)
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 31
+          target: google_apis
+          arch: x86_64
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot
+          disable-animations: true
+          script: bash ci/emu-test.sh
+
+      # 결과(앱 파일·화면·로그)를 notes-out 브랜치에 올림
+      - name: Publish results to notes-out branch
+        if: always()
+        run: |
+          mkdir -p /tmp/out
+          cp android/build/outputs/apk/debug/android-debug.apk /tmp/out/PebbleNotes.apk || true
+          cp -r ci-result/* /tmp/out/ 2>/dev/null || true
+          cp build-log.txt gas-test.txt /tmp/out/ 2>/dev/null || true
+          echo "${GITHUB_SHA}" > /tmp/out/commit.txt
+          cd /tmp/out
+          git init -q -b notes-out
+          git config user.name "ci"
+          git config user.email "ci@users.noreply.github.com"
+          git add -A
+          git commit -q -m "CI result ${GITHUB_SHA}"
+          git push -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" notes-out
