@@ -559,7 +559,10 @@ function writeDoc_(docId, name, lines, parent) {
     if (first) {
       // body.clear() 뒤에 남는 빈 첫 줄 지우기
       const p0 = body.getChild(0);
-      if (p0 && body.getNumChildren() > 1 && p0.asText && p0.asText().getText() === '') p0.removeFromParent();
+      // 구글 문서가 지우기를 거부하는 경우(구역의 마지막 단락)는 빈 줄을 그대로 둠
+      try {
+        if (p0 && body.getNumChildren() > 1 && p0.asText && p0.asText().getText() === '') p0.removeFromParent();
+      } catch (e) { /* 빈 첫 줄이 남아도 내용에는 영향 없음 */ }
       first = false;
     }
   });
