@@ -4,7 +4,8 @@
   "exceptionLogging": "STACKDRIVER",
   "dependencies": {
     "enabledAdvancedServices": [
-      { "userSymbol": "Tasks", "serviceId": "tasks", "version": "v1" }
+      { "userSymbol": "Tasks", "serviceId": "tasks", "version": "v1" },
+      { "userSymbol": "Drive", "serviceId": "drive", "version": "v3" }
     ]
   },
   "oauthScopes": [

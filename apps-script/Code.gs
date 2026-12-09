@@ -80,10 +80,15 @@ function organize_() {
     // 3) 오래된 것부터 한 번에 MAX_PER_RUN 개까지 분석
     todo.sort((a, b) => timeKey_(a.getName()).localeCompare(timeKey_(b.getName())));
     const batch = todo.slice(0, MAX_PER_RUN);
+    const failed = [];
     batch.forEach(f => {
-      const n = processNote_(f, data.notes[f.getId()]);
-      data.notes[n.id] = n;
-      changedMonths[n.month] = true;
+      try {
+        const n = processNote_(f, data.notes[f.getId()]);
+        data.notes[n.id] = n;
+        changedMonths[n.month] = true;
+      } catch (e) {
+        failed.push(f.getName() + ': ' + (e && e.message || e));
+      }
     });
 
     // 4) 문서 갱신 (바뀐 게 있거나 목차가 없을 때)
@@ -94,10 +99,16 @@ function organize_() {
     }
     saveData_(work, data);
     p.setProperty('LAST_RUN', String(Date.now()));
-    p.deleteProperty('LAST_ERROR');
+    if (failed.length) {
+      p.setProperty('LAST_ERROR', clip_('메모 ' + failed.length + '개를 읽지 못함 — ' + failed.join(' / '), 500));
+      Logger.log('읽지 못한 메모: ' + failed.join('\n'));
+    } else {
+      p.deleteProperty('LAST_ERROR');
+    }
     const st = status_(data);
     st.analyzed = batch.length;
     st.remaining = todo.length - batch.length;
+    st.failed = failed;
     return st;
   } catch (e) {
     p.setProperty('LAST_ERROR', String(e && e.message || e));
@@ -110,7 +121,7 @@ function processNote_(file, old) {
   const name = file.getName();
   const m = NOTE_RE.exec(name);
   const d = m[2], t = m[3];
-  const text = cleanMd_(file.getBlob().getDataAsString('UTF-8'));
+  const text = cleanMd_(readText_(file.getId()));
   const sec = parseSections_(text);
   const note = {
     id: file.getId(),
@@ -326,7 +337,7 @@ function list_(data) {
 function noteText_(id) {
   const data = readData_();
   if (!data.notes[id]) return { error: '정리되지 않은 메모입니다' };
-  return { ok: true, text: cleanMd_(DriveApp.getFileById(id).getBlob().getDataAsString('UTF-8')) };
+  return { ok: true, text: cleanMd_(readText_(id)) };
 }
 
 // 일정 / 할 일 등록, 무시
@@ -498,7 +509,7 @@ function updateMonthDoc_(data, work, month) {
     if (n.places && n.places.length) tags.push('장소: ' + n.places.join(', '));
     L.push(tags.join(' · '));
     let text = '';
-    try { text = cleanMd_(DriveApp.getFileById(n.id).getBlob().getDataAsString('UTF-8')); } catch (e) { text = '(원본을 읽지 못함)'; }
+    try { text = cleanMd_(readText_(n.id)); } catch (e) { text = '(원본을 읽지 못함: ' + (e && e.message || e) + ')'; }
     text.split('\n').forEach(line => {
       if (/^#\s/.test(line)) return;                 // 원본 맨 위 제목은 위에서 이미 씀
       if (/^#{2,}\s/.test(line)) L.push('### ' + line.replace(/^#+\s*/, ''));
@@ -587,7 +598,7 @@ function loadData_(work) {
     const f = it.next();
     if (f.isTrashed()) continue;
     try {
-      const d = JSON.parse(f.getBlob().getDataAsString('UTF-8'));
+      const d = JSON.parse(readText_(f.getId()));
       d.notes = d.notes || {};
       d._fileId = f.getId();
       return d;
@@ -617,6 +628,23 @@ function withLock_(fn) {
   const lock = LockService.getScriptLock();
   if (!lock.tryLock(60000)) return { error: '다른 정리 작업이 진행 중입니다. 잠시 뒤 다시 해 주세요' };
   try { return fn(); } finally { lock.releaseLock(); }
+}
+
+// 드라이브 파일 내용을 글자로 읽음
+// 먼저 DriveApp 으로, 거부되면 드라이브 API(alt=media)로 직접 내려받기 (다른 앱이 만든 파일에서 DriveApp 이 거부되는 경우 대비)
+function readText_(id) {
+  let first;
+  try {
+    return DriveApp.getFileById(id).getBlob().getDataAsString('UTF-8');
+  } catch (e) {
+    first = String(e && e.message || e);
+  }
+  const r = UrlFetchApp.fetch('https://www.googleapis.com/drive/v3/files/' + encodeURIComponent(id) + '?alt=media&supportsAllDrives=true', {
+    headers: { Authorization: 'Bearer ' + ScriptApp.getOAuthToken() },
+    muteHttpExceptions: true,
+  });
+  if (r.getResponseCode() === 200) return r.getBlob().getDataAsString('UTF-8');
+  throw new Error('파일을 읽지 못함 (DriveApp: ' + first + ' / 드라이브 API ' + r.getResponseCode() + ': ' + clip_(r.getContentText(), 200) + ')');
 }
 
 // ===== 작은 도구들 =====

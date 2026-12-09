@@ -15,6 +15,7 @@ const props = {};
 const calendar = [];
 const tasks = [];
 const geminiCalls = [];
+const driveCalls = [];
 let geminiMode = 'ok'; // ok | thinking400 | fail
 
 function makeFile(name, content, parent, mime) {
@@ -30,7 +31,7 @@ function wrapFile(f) {
     getName: () => f.name,
     getUrl: () => 'https://drive.google.com/file/d/' + f.id + '/view',
     getLastUpdated: () => new Date(f.updated),
-    getBlob: () => ({ getDataAsString: () => f.content }),
+    getBlob: () => { if (f.blobDenied) throw new Error('액세스가 거부됨: DriveApp.'); return { getDataAsString: () => f.content }; },
     isTrashed: () => f.trashed,
     setTrashed: (v) => { f.trashed = v; },
     setContent: (c) => { f.content = c; f.updated = Date.now(); },
@@ -101,6 +102,15 @@ const Tasks = { Tasks: { insert: (t, list) => { tasks.push(Object.assign({ list 
 // 가짜 제미나이: 프롬프트 내용을 보고 정해진 답을 줌
 const UrlFetchApp = {
   fetch: (url, opt) => {
+    // 드라이브 API 직접 내려받기
+    const dm = /drive\/v3\/files\/([^?]+)\?alt=media/.exec(url);
+    if (dm) {
+      driveCalls.push(url);
+      assert.strictEqual(opt.headers.Authorization, 'Bearer FAKE-TOKEN');
+      const f = files[decodeURIComponent(dm[1])];
+      if (!f || f.driveDenied) return resp(403, '{"error":{"message":"The user does not have sufficient permissions"}}');
+      return Object.assign(resp(200, f.content), { getBlob: () => ({ getDataAsString: () => f.content }) });
+    }
     const body = JSON.parse(opt.payload);
     geminiCalls.push({ url, key: opt.headers['x-goog-api-key'], body });
     if (geminiMode === 'fail') return resp(429, '{"error":{"message":"quota"}}');
@@ -138,6 +148,7 @@ const LockService = { getScriptLock: () => ({ tryLock: () => { if (locked) retur
 const ContentService = { MimeType: { JSON: 'json' }, createTextOutput: (t) => ({ text: t, setMimeType() { return this; } }) };
 const triggers = [];
 const ScriptApp = {
+  getOAuthToken: () => 'FAKE-TOKEN',
   getProjectTriggers: () => triggers.slice(),
   deleteTrigger: (t) => triggers.splice(triggers.indexOf(t), 1),
   newTrigger: (fn) => ({ timeBased: () => ({ everyHours: (h) => ({ create: () => triggers.push({ getHandlerFunction: () => fn, h }) }) }) }),
@@ -312,6 +323,30 @@ ok('휴지통으로 간 메모는 목록·문서에서 빠짐', () => {
   assert.ok(!mon.some(x => x.includes('Meeting_20261210_000203.md')));
 });
 ok('setup 을 다시 실행해도 예약은 하나', () => { ctx.setup(); assert.strictEqual(triggers.length, 1); assert.strictEqual(props.TOKEN, token); });
+ok('DriveApp 이 거부해도 드라이브 API로 읽어서 정리', () => {
+  const f = makeFile('Memo_20261210_100000.md', '## 요약\n거부 시험 메모.\n\n## 할 일\n- [ ] 거부 시험\n', root.getId());
+  files[f.getId()].blobDenied = true;
+  const r = post({ token, action: 'run' });
+  assert.strictEqual(r.analyzed, 1);
+  assert.deepStrictEqual(r.failed, []);
+  assert.ok(driveCalls.some(u => u.includes(f.getId())));
+  assert.ok(post({ token, action: 'note', id: f.getId() }).text.includes('거부 시험 메모'));
+});
+ok('둘 다 거부되면 그 메모만 건너뛰고 나머지는 정리, 이유를 기록', () => {
+  const bad = makeFile('Memo_20261210_110000.md', '## 요약\n못 읽음\n', root.getId());
+  files[bad.getId()].blobDenied = true; files[bad.getId()].driveDenied = true;
+  makeFile('Memo_20261210_120000.md', '## 요약\n정상 메모\n', root.getId());
+  const r = post({ token, action: 'run' });
+  assert.strictEqual(r.failed.length, 1);
+  assert.ok(r.failed[0].startsWith('Memo_20261210_110000.md'));
+  assert.ok(props.LAST_ERROR.includes('403'));
+  const l = post({ token, action: 'list' }).list;
+  assert.ok(l.some(x => x.name === 'Memo_20261210_120000.md'));
+  assert.ok(!l.some(x => x.name === 'Memo_20261210_110000.md'));
+  files[bad.getId()].blobDenied = false;  // 나중에 풀리면 다시 정리됨
+  assert.strictEqual(post({ token, action: 'run' }).analyzed, 1);
+  assert.ok(!('LAST_ERROR' in props));
+});
 ok('알 수 없는 요청', () => assert.ok(post({ token, action: 'xyz' }).error));
 
 console.log(`\n모두 통과: ${pass}개`);
