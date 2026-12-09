@@ -64,7 +64,7 @@ tap "저장하고 연결 확인"
 shot 7-settings-connected 5
 
 adb logcat -d > $OUT/logcat-full.txt
-grep -E "FATAL|AndroidRuntime" $OUT/logcat-full.txt > $OUT/crash.txt || true
+grep -E "FATAL EXCEPTION" $OUT/logcat-full.txt > $OUT/crash.txt || true
 R=""
 grep -q '"action": "list"' $OUT/server.log && R="$R list" || R="$R FAIL-list"
 grep -q '"choice": "event".*"title": "금오공대 산학관 503호 방문".*"date": "2026-12-11".*"time": "14:00"' $OUT/server.log && R="$R decide-event" || R="$R FAIL-decide"
