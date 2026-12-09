@@ -12,6 +12,7 @@ permissions:
 jobs:
   build-test:
     runs-on: ubuntu-latest
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
 
@@ -49,7 +50,7 @@ jobs:
           arch: x86_64
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot
           disable-animations: true
-          script: bash ci/emu-test.sh
+          script: timeout 900 bash ci/emu-test.sh
 
       # 결과(앱 파일·화면·로그)를 notes-out 브랜치에 올림
       - name: Publish results to notes-out branch

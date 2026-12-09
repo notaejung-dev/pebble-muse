@@ -5,7 +5,10 @@ set -x
 OUT=ci-result
 PKG=dev.notaejung.pebblenotes
 mkdir -p $OUT
-python3 ci/fake_server.py $OUT/server.log &
+# 가짜 서버는 화면 출력과 분리해서 띄우고, 끝에 반드시 끔 (안 끄면 빌드 단계가 끝나지 않음)
+setsid python3 ci/fake_server.py $OUT/server.log > $OUT/server.out 2>&1 < /dev/null &
+SERVER=$!
+trap 'kill $SERVER 2>/dev/null' EXIT
 sleep 2
 adb wait-for-device
 adb install -r android/build/outputs/apk/debug/android-debug.apk
@@ -27,7 +30,7 @@ adb shell run-as $PKG cp /data/local/tmp/config.xml shared_prefs/config.xml
 shot() { sleep "${2:-3}"; adb exec-out screencap -p > "$OUT/$1.png"; }
 # 화면에서 글자를 찾아 그 가운데를 누름 (uiautomator 화면 구조 사용)
 tap() {
-  adb shell uiautomator dump /sdcard/ui.xml > /dev/null
+  timeout 30 adb shell uiautomator dump /sdcard/ui.xml > /dev/null
   adb pull /sdcard/ui.xml /tmp/ui.xml > /dev/null
   python3 - "$1" "${2:-0}" <<'PY'
 import re, sys, subprocess
