@@ -534,38 +534,30 @@ function writeDoc_(docId, name, lines, parent) {
     DriveApp.getFileById(doc.getId()).moveTo(parent);
   }
   const body = doc.getBody();
-  body.clear();
+  // body.clear() 는 문서가 글머리표 줄로 끝나면 "마지막 단락을 삭제할 수 없습니다" 오류가 남
+  // → 맨 끝에 빈 일반 단락을 하나 붙이고, 그 앞의 것만 하나씩 지움
+  const keep = body.appendParagraph('');
+  while (body.getNumChildren() > 1) body.getChild(0).removeFromParent();
   const H = DocumentApp.ParagraphHeading;
-  let first = true;
   lines.forEach(raw => {
     const line = String(raw).replace(/\*\*/g, '').replace(/\s+$/, '');
     if (!line.trim()) return;
-    let el;
     let m;
     if ((m = /^(#{1,4})\s+(.*)$/.exec(line))) {
-      el = body.appendParagraph(m[2]);
-      el.setHeading([H.HEADING1, H.HEADING2, H.HEADING3, H.HEADING4][m[1].length - 1]);
+      body.appendParagraph(m[2]).setHeading([H.HEADING1, H.HEADING2, H.HEADING3, H.HEADING4][m[1].length - 1]);
     } else if (/^-{3,}$/.test(line.trim())) {
       body.appendHorizontalRule();
-      return;
     } else if ((m = /^\s*[-*]\s+(\[([ xX])\]\s*)?(.*)$/.exec(line))) {
       const box = m[1] ? (m[2].trim() ? '☑ ' : '☐ ') : '';
-      el = body.appendListItem(box + m[3]);
-      el.setGlyphType(DocumentApp.GlyphType.BULLET);
+      body.appendListItem(box + m[3]).setGlyphType(DocumentApp.GlyphType.BULLET);
     } else {
-      el = body.appendParagraph(line);
-      el.setHeading(H.NORMAL);
-    }
-    if (first) {
-      // body.clear() 뒤에 남는 빈 첫 줄 지우기
-      const p0 = body.getChild(0);
-      // 구글 문서가 지우기를 거부하는 경우(구역의 마지막 단락)는 빈 줄을 그대로 둠
-      try {
-        if (p0 && body.getNumChildren() > 1 && p0.asText && p0.asText().getText() === '') p0.removeFromParent();
-      } catch (e) { /* 빈 첫 줄이 남아도 내용에는 영향 없음 */ }
-      first = false;
+      body.appendParagraph(line).setHeading(H.NORMAL);
     }
   });
+  // 문서 끝은 항상 빈 일반 단락 → 다음 갱신 때도 지우기가 막히지 않음
+  body.appendParagraph('').setHeading(H.NORMAL);
+  // 맨 앞에 남은 빈 단락 지우기 (거부되면 그대로 둠)
+  try { keep.removeFromParent(); } catch (e) { /* 빈 첫 줄이 남아도 내용에는 영향 없음 */ }
   doc.setName(name);
   doc.saveAndClose();
   return doc.getId();

@@ -64,28 +64,36 @@ const DriveApp = {
 };
 
 function makeDocObj(id) {
-  const lines = docs[id];
+  const els = docs[id];  // [{text, type}] — type: para | list | hr
+  const LAST_PARA = '문서 섹션의 마지막 단락을 삭제할 수 없습니다.';
+  const wrap = (e) => ({
+    setHeading: (h) => { e.text = (h === 'NORMAL' ? '' : '[' + h + '] ') + e.raw; return wrap(e); },
+    setGlyphType: () => wrap(e),
+    asText: () => ({ getText: () => e.raw }),
+    removeFromParent: () => {
+      if (els.indexOf(e) === els.length - 1) throw new Error(LAST_PARA);
+      els.splice(els.indexOf(e), 1);
+    },
+  });
+  const add = (raw, type, text) => { const e = { raw, type, text: text == null ? raw : text }; els.push(e); return wrap(e); };
   const body = {
-    clear: () => { lines.length = 0; lines.push(''); },
-    appendParagraph: (t) => { lines.push(t); const el = { setHeading: (h) => { lines[lines.length - 1] = (h === 'NORMAL' ? '' : '[' + h + '] ') + t; return el; } }; return el; },
-    appendListItem: (t) => { lines.push('• ' + t); return { setGlyphType: () => {} }; },
-    appendHorizontalRule: () => { lines.push('────'); },
-    getChild: (i) => ({ asText: () => ({ getText: () => lines[i] }), removeFromParent: () => { lines.splice(i, 1); } }),
-    getNumChildren: () => lines.length,
+    clear: () => { if (els.length && els[els.length - 1].type === 'list') throw new Error(LAST_PARA); els.length = 0; els.push({ raw: '', type: 'para', text: '' }); },
+    appendParagraph: (t) => add(t, 'para'),
+    appendListItem: (t) => add(t, 'list', '• ' + t),
+    appendHorizontalRule: () => { add('', 'hr', '────'); },
+    getChild: (i) => wrap(els[i]),
+    getNumChildren: () => els.length,
   };
-  return {
-    getId: () => id,
-    getBody: () => body,
-    setName: (n) => { files[id].name = n; },
-    saveAndClose: () => {},
-  };
+  return { getId: () => id, getBody: () => body, setName: (n) => { files[id].name = n; }, saveAndClose: () => {} };
 }
+// 문서 내용을 줄 목록으로 (빈 단락 제외)
+const docLines = (id) => docs[id].map(e => e.text).filter(x => x !== '');
 const DocumentApp = {
   ParagraphHeading: { HEADING1: 'H1', HEADING2: 'H2', HEADING3: 'H3', HEADING4: 'H4', NORMAL: 'NORMAL' },
   GlyphType: { BULLET: 'BULLET' },
   create: (name) => {
     const f = makeFile(name, '', 'root', 'application/vnd.google-apps.document');
-    docs[f.getId()] = [''];
+    docs[f.getId()] = [{ raw: '', type: 'para', text: '' }];
     return makeDocObj(f.getId());
   },
   openById: (id) => { if (!docs[id]) throw new Error('no doc'); return makeDocObj(id); },
@@ -201,11 +209,12 @@ ok('목차 문서가 폴더 맨 위, 월별 문서·데이터는 _정리 폴더�
   assert.strictEqual(work.parent, root.getId());
   assert.strictEqual(Object.values(files).find(f => f.name === '월별 음성기록 2026-12').parent, work.id);
   assert.strictEqual(Object.values(files).find(f => f.name === '정리데이터.json').parent, work.id);
-  const lines = docs[idx.id];
-  assert.strictEqual(lines[0], '[H1] Pebble 음성 기록 목차');    // 빈 첫 줄 지워짐
+  const lines = docLines(idx.id);
+  assert.strictEqual(docs[idx.id][0].text, '[H1] Pebble 음성 기록 목차');    // 빈 첫 줄 지워짐
+  assert.strictEqual(docs[idx.id][docs[idx.id].length - 1].type, 'para');  // 끝은 일반 단락
   assert.ok(lines.some(l => l.includes('2026-12-09 (수) 23:57 · 메모')));
   assert.ok(lines.some(l => l.includes('• 내일 아침 6시 30분에 기상하기 — 2026-12-09 23:57 메모')));
-  const mon = docs[Object.values(files).find(f => f.name === '월별 음성기록 2026-12').id];
+  const mon = docLines(Object.values(files).find(f => f.name === '월별 음성기록 2026-12').id);
   assert.ok(mon.includes('• ☐ 내일 아침 6시 30분에 기상하기'), '체크박스·이스케이프 정리');
   assert.ok(mon.includes('[H3] 원문 받아쓰기'));
   assert.ok(mon.some(l => l.includes('화자 1: 음성 상태를')), '굵은 글씨 ** 제거');
@@ -263,7 +272,7 @@ ok('같은 항목 다시 등록하면 중복 안 됨', () => {
   assert.strictEqual(calendar.length, 1);
 });
 ok('목차에 "등록함"으로 반영, 확인 대기 없음', () => {
-  const lines = docs[Object.values(files).find(f => f.name === '00_목차 - Pebble 음성기록').id];
+  const lines = docLines(Object.values(files).find(f => f.name === '00_목차 - Pebble 음성기록').id);
   const i = lines.indexOf('[H3] 구글 캘린더 일정으로 등록함');
   assert.ok(lines[i + 1].includes('2026-12-10 06:40 · 기상 알람'));
   assert.strictEqual(lines[lines.indexOf('[H3] 확인 대기 (아직 캘린더에 안 넣음)') + 1], '없음');
@@ -319,7 +328,7 @@ ok('휴지통으로 간 메모는 목록·문서에서 빠짐', () => {
   post({ token, action: 'run' });
   const l = post({ token, action: 'list' });
   assert.ok(!l.list.some(x => x.id === meeting.getId()));
-  const mon = docs[Object.values(files).find(f => f.name === '월별 음성기록 2026-12').id];
+  const mon = docLines(Object.values(files).find(f => f.name === '월별 음성기록 2026-12').id);
   assert.ok(!mon.some(x => x.includes('Meeting_20261210_000203.md')));
 });
 ok('setup 을 다시 실행해도 예약은 하나', () => { ctx.setup(); assert.strictEqual(triggers.length, 1); assert.strictEqual(props.TOKEN, token); });
@@ -347,7 +356,19 @@ ok('둘 다 거부되면 그 메모만 건너뛰고 나머지는 정리, 이유�
   assert.strictEqual(post({ token, action: 'run' }).analyzed, 1);
   assert.ok(!('LAST_ERROR' in props));
 });
+ok('글머리표로 끝나던 예전 문서도 다시 쓸 수 있음 (clear 오류 재현)', () => {
+  const id = Object.values(files).find(f => f.name === '00_목차 - Pebble 음성기록').id;
+  docs[id].push({ raw: 'x', type: 'list', text: '• x' });  // 예전 버전이 만든 문서처럼 글머리표로 끝남
+  assert.throws(() => makeDocObj(id).getBody().clear(), /마지막 단락/);
+  post({ token, action: 'run' });
+  makeFile('Memo_20261210_130000.md', '## 요약\n새 메모\n', root.getId());
+  const r = post({ token, action: 'run' });
+  assert.strictEqual(r.analyzed, 1);
+  assert.ok(!props.LAST_ERROR);
+  assert.ok(docLines(id).some(l => l.includes('2026-12-10 (목) 13:00')));
+  assert.ok(!docLines(id).includes('• x'));
+});
 ok('알 수 없는 요청', () => assert.ok(post({ token, action: 'xyz' }).error));
 
 console.log(`\n모두 통과: ${pass}개`);
-console.log('\n--- 목차 문서 미리보기 ---\n' + docs[Object.values(files).find(f => f.name === '00_목차 - Pebble 음성기록').id].join('\n'));
+console.log('\n--- 목차 문서 미리보기 ---\n' + docLines(Object.values(files).find(f => f.name === '00_목차 - Pebble 음성기록').id).join('\n'));
