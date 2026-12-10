@@ -1,0 +1,8 @@
+REQ {"token": "testtoken12", "action": "list"}
+REQ {"token": "testtoken12", "action": "status"}
+REQ {"token": "testtoken12", "action": "list"}
+REQ {"noteId": "n3", "itemId": "n3-1", "choice": "event", "title": "금오공대 산학관 503호 방문", "date": "2026-12-11", "time": "14:00", "location": "금오공대 산학관 503호", "minutes": 60, "token": "testtoken12", "action": "decide"}
+REQ {"token": "testtoken12", "action": "list"}
+REQ {"id": "n3", "token": "testtoken12", "action": "note"}
+REQ {"token": "testtoken12", "action": "list"}
+REQ {"token": "testtoken12", "action": "status"}
