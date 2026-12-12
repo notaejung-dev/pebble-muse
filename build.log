@@ -1,0 +1,45 @@
+Setting top to                           : /home/runner/work/pebble-muse/pebble-muse/watch 
+Setting out to                           : /home/runner/work/pebble-muse/pebble-muse/watch/build 
+Checking for program 'webpack'           : /home/runner/.local/share/pebble-sdk/SDKs/current/node_modules/.bin/webpack 
+WARNING: enableMultiJS is not enabled for this project. message_keys.json will not be included in your project unless you add it to your pebble-js-app.js file. 
+Found Pebble SDK for emery in:           : /home/runner/.local/share/pebble-sdk/SDKs/current/sdk-core/pebble/emery 
+Checking for program 'gcc, cc'           : /home/runner/.local/share/pebble-sdk/SDKs/4.44/toolchain/arm-none-eabi/bin/arm-none-eabi-gcc 
+Checking for program 'ar'                : /home/runner/.local/share/pebble-sdk/SDKs/4.44/toolchain/arm-none-eabi/bin/arm-none-eabi-ar 
+'configure' finished successfully (0.027s)
+Waf: Entering directory `/home/runner/work/pebble-muse/pebble-muse/watch/build'
+[1/3] Creating message_key_json:  -> build/js/message_keys.json
+[2/3] Creating message_key_definitions:  -> build/src/message_keys.auto.c
+[3/3] Creating message_key_header:  -> build/include/message_keys.auto.h
+[ 4/18] Compiling emery | reso: resources/images/muse_big.png -> build/emery/resources/images/muse_big.png.MUSE_BIG.reso
+[ 5/18] Compiling emery | reso: resources/images/menu_icon.png -> build/emery/resources/images/menu_icon.png.MENU_ICON.reso
+[ 6/18] Creating emery | /home/runner/work/pebble-muse/pebble-muse/watch/build/emery/appinfo.auto.c:  -> build/emery/appinfo.auto.c
+[ 7/18] Compiling emery | subst: ../../../../.local/share/pebble-sdk/SDKs/current/sdk-core/pebble/common/pebble_app.ld.template -> build/emery/pebble_app.ld.auto
+[ 8/18] Compiling emery | c: build/src/message_keys.auto.c -> build/src/message_keys.auto.c.9.o
+[ 9/18] Creating emery | /home/runner/work/pebble-muse/pebble-muse/watch/build/appinfo.json:  -> build/appinfo.json
+[10/18] Processing emery | resource_ball: build/emery/resources/images/menu_icon.png.MENU_ICON.reso build/emery/resources/images/muse_big.png.MUSE_BIG.reso -> build/emery/system_resources.resball
+[11/18] Compiling emery | generate_resource_id_definitions: build/emery/system_resources.resball -> build/emery/src/resource_ids.auto.c
+[12/18] Compiling emery | generate_pbpack: build/emery/system_resources.resball -> build/emery/app_resources.pbpack
+[13/18] Compiling emery | generate_resource_id_header: build/emery/system_resources.resball -> build/emery/src/resource_ids.auto.h
+[14/18] Compiling emery | c: build/emery/src/resource_ids.auto.c -> build/emery/src/resource_ids.auto.c.9.o
+[15/18] Compiling emery | c: src/c/main.c -> build/src/c/main.c.9.o
+[16/18] Compiling emery | c: build/emery/appinfo.auto.c -> build/emery/appinfo.auto.c.9.o
+[17/18] Linking emery | cprogram: build/src/c/main.c.9.o build/emery/appinfo.auto.c.9.o build/emery/src/resource_ids.auto.c.9.o build/src/message_keys.auto.c.9.o -> build/emery/pebble-app.elf
+/home/runner/.local/share/pebble-sdk/SDKs/4.44/toolchain/arm-none-eabi/bin/../lib/gcc/arm-none-eabi/14.2.1/../../../../arm-none-eabi/bin/ld: warning: /home/runner/work/pebble-muse/pebble-muse/watch/build/emery/pebble-app.elf has a LOAD segment with RWX permissions
+
+[18/18] Processing emery | memory_usage_report: build/emery/pebble-app.elf build/emery/app_resources.pbpack
+-------------------------------------------------------
+EMERY APP MEMORY USAGE
+Total size of resources:        7083 bytes / 256.0KB
+Total footprint in RAM:         6567 bytes / 128.0KB
+Free RAM available (heap):      124505 bytes
+------------------------------------------------------- 
+[19/21] Compiling emery | /home/runner/work/pebble-muse/pebble-muse/watch/build/emery/pebble-app.raw.bin: build/emery/pebble-app.elf -> build/emery/pebble-app.raw.bin
+[20/21] Processing emery | inject-metadata: build/emery/pebble-app.raw.bin build/emery/pebble-app.elf build/emery/app_resources.pbpack -> build/emery/pebble-app.bin
+[21/21] Compiling app_bundle: build/appinfo.json -> build/watch.pbw
+Waf: Leaving directory `/home/runner/work/pebble-muse/pebble-muse/watch/build'
+'build' finished successfully (0.359s)
+[19/21] Compiling emery | /home/runner/work/pebble-muse/pebble-muse/watch/build/emery/pebble-app.raw.bin: build/emery/pebble-app.elf -> build/emery/pebble-app.raw.bin
+[20/21] Processing emery | inject-metadata: build/emery/pebble-app.raw.bin build/emery/pebble-app.elf build/emery/app_resources.pbpack -> build/emery/pebble-app.bin
+[21/21] Compiling app_bundle: build/appinfo.json -> build/watch.pbw
+Waf: Leaving directory `/home/runner/work/pebble-muse/pebble-muse/watch/build'
+'build' finished successfully (0.265s)
