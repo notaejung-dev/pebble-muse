@@ -1,5 +1,35 @@
 # pebble-muse
 
+Start a conversation with the Muse app from your Pebble Time 2, without taking out your phone.
+
+> 한국어 설명은 [아래](#pebble-muse-1)에 있습니다.
+>
+> Unofficial personal project. Not affiliated with or endorsed by the makers of Muse.
+
+## How it works
+- **Phone helper app (`helper/`)**: with notification access, it remembers the "reply" action of Muse notifications and sends your text through it.
+- **Watch app (`watch/`)**: press Select, speak (watch's built-in dictation), and the text goes to Muse through the phone helper. Muse's replies are sent back to the watch and shown like a chat (scroll with Up / Down).
+- Phone ↔ watch link: PebbleKit Android 2
+
+## Requirements
+- Pebble Time 2 (`emery` platform)
+- Android phone with the Pebble app 1.0.7.7 or later
+- The Muse app, and at least one Muse notification received after the helper is installed
+
+## Download
+Get `MuseHelper.apk` and `Muse.pbw` from [Releases → latest](https://github.com/notaejung-dev/pebble-muse/releases/latest).
+Both are built automatically by GitHub Actions.
+
+## Status
+Experimental. Issues and pull requests are welcome.
+
+## License
+MIT — see [LICENSE](LICENSE).
+
+---
+
+# pebble-muse
+
 Pebble Time 2에서 Muse에게 먼저 말을 걸기 위한 개인용 프로젝트.
 
 ## 1단계: 폰 도우미 앱 (helper)
@@ -17,7 +47,7 @@ Pebble Time 2에서 Muse에게 먼저 말을 걸기 위한 개인용 프로젝�
 - `helper/` 폰 도우미 앱
 - `watch/` 시계 Muse 앱 (Pebble Time 2)
 - `fakemuse/` 자동 시험용 가짜 Muse 앱 (빌드 컴퓨터의 가상 폰에서만 사용)
-- `ci/` 자동 시험 스크립트, 서명 열쇠(개인 설치용)
+- `ci/` 자동 시험 스크립트 (서명 열쇠는 GitHub Secrets에 보관)
 - 빌드 결과·화면은 `ci-out`(폰 앱), `ci-watch`(시계 앱) 브랜치
 
 만든 사람: TAEJUNG NOH
