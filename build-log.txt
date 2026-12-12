@@ -1,0 +1,95 @@
+To honour the JVM settings for this build a single-use Daemon process will be forked. For more on this, please refer to https://docs.gradle.org/9.9.2/userguide/gradle_daemon.html#sec:disabling_the_daemon in the Gradle documentation.
+Daemon will be stopped at the end of the build 
+> Task :helper:preBuild UP-TO-DATE
+> Task :helper:preDebugBuild UP-TO-DATE
+> Task :helper:mergeDebugNativeDebugMetadata NO-SOURCE
+> Task :helper:generateDebugBuildConfig
+> Task :helper:generateDebugResources
+> Task :helper:packageDebugResources
+> Task :helper:processDebugNavigationResources
+> Task :helper:generateDebugAssets UP-TO-DATE
+> Task :helper:javaPreCompileDebug
+> Task :helper:mergeDebugAssets
+> Task :helper:compressDebugAssets
+> Task :helper:parseDebugLocalResources
+> Task :helper:generateDebugGlobalSynthetics
+> Task :helper:generateDebugRFile
+> Task :helper:checkDebugDuplicateClasses
+> Task :helper:desugarDebugFileDependencies
+> Task :helper:mergeLibDexDebug
+> Task :helper:mapDebugSourceSetPaths
+> Task :helper:checkDebugAarMetadata
+> Task :helper:compileDebugNavigationResources
+> Task :helper:createDebugCompatibleScreenManifests
+> Task :helper:extractDeepLinksDebug
+> Task :helper:processDebugMainManifest
+> Task :helper:processDebugManifest
+> Task :helper:processDebugManifestForPackage
+> Task :helper:mergeDebugJniLibFolders
+> Task :helper:mergeDebugResources
+> Task :helper:mergeDebugNativeLibs
+
+> Task :helper:stripDebugDebugSymbols
+Unable to strip the following libraries, packaging them as they are: libdatastore_shared_counter.so. Run with --info option to learn more.
+
+> Task :helper:validateSigningDebug
+> Task :helper:writeDebugAppMetadata
+> Task :helper:writeDebugSigningConfigVersions
+> Task :fakemuse:preBuild UP-TO-DATE
+> Task :fakemuse:preDebugBuild UP-TO-DATE
+> Task :fakemuse:mergeDebugNativeDebugMetadata NO-SOURCE
+> Task :helper:processDebugResources
+> Task :fakemuse:generateDebugResources
+> Task :fakemuse:packageDebugResources
+> Task :fakemuse:processDebugNavigationResources
+> Task :fakemuse:javaPreCompileDebug
+> Task :fakemuse:generateDebugAssets UP-TO-DATE
+> Task :fakemuse:parseDebugLocalResources
+> Task :fakemuse:mergeDebugAssets
+> Task :fakemuse:generateDebugRFile
+> Task :fakemuse:compressDebugAssets
+> Task :fakemuse:generateDebugGlobalSynthetics
+> Task :fakemuse:checkDebugDuplicateClasses
+> Task :fakemuse:desugarDebugFileDependencies
+> Task :fakemuse:mergeExtDexDebug
+> Task :fakemuse:mergeLibDexDebug
+> Task :fakemuse:checkDebugAarMetadata
+> Task :fakemuse:mapDebugSourceSetPaths
+> Task :fakemuse:compileDebugNavigationResources
+> Task :fakemuse:mergeDebugResources
+> Task :fakemuse:createDebugCompatibleScreenManifests
+> Task :fakemuse:extractDeepLinksDebug
+> Task :fakemuse:processDebugMainManifest
+> Task :fakemuse:processDebugManifest
+> Task :fakemuse:processDebugManifestForPackage
+> Task :helper:mergeExtDexDebug
+> Task :fakemuse:mergeDebugJniLibFolders
+> Task :fakemuse:mergeDebugNativeLibs NO-SOURCE
+> Task :fakemuse:stripDebugDebugSymbols NO-SOURCE
+> Task :fakemuse:processDebugResources
+> Task :fakemuse:validateSigningDebug
+> Task :fakemuse:writeDebugAppMetadata
+> Task :fakemuse:writeDebugSigningConfigVersions
+> Task :fakemuse:compileDebugKotlin
+> Task :fakemuse:compileDebugJavaWithJavac NO-SOURCE
+> Task :fakemuse:compressDebugJavaRes
+> Task :fakemuse:mergeDebugJavaResource
+> Task :fakemuse:dexBuilderDebug
+> Task :fakemuse:mergeProjectDexDebug
+> Task :fakemuse:packageDebug
+> Task :fakemuse:createDebugApkListingFileRedirect
+> Task :fakemuse:assembleDebug
+> Task :helper:compileDebugKotlin
+> Task :helper:compileDebugJavaWithJavac
+> Task :helper:compressDebugJavaRes
+> Task :helper:mergeDebugJavaResource
+> Task :helper:dexBuilderDebug
+> Task :helper:mergeProjectDexDebug
+> Task :helper:packageDebug
+> Task :helper:createDebugApkListingFileRedirect
+> Task :helper:assembleDebug
+gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/__run_2-1797085274784.json
+
+BUILD SUCCESSFUL in 26s
+72 actionable tasks: 72 executed
+Consider enabling configuration cache to speed up this build: https://docs.gradle.org/9.9.2/userguide/configuration_cache_enabling.html
