@@ -22,8 +22,7 @@ class MusePebbleService : BasePebbleListenerService() {
     ): ReceiveResult {
         if (watchappUUID != WatchBridge.APP_UUID) return ReceiveResult.Nack
         WatchBridge.watchAppOpen = true
-        val cmd = (data[1u] as? PebbleDictionaryItem.UInt8)?.value?.toInt()
-            ?: (data[1u]?.value as? Number)?.toInt()
+        val cmd = intOf(data[1u])
         when (cmd) {
             1 -> {   // 시계에서 말한 글 → Muse에게 보내기
                 val text = (data[2u] as? PebbleDictionaryItem.Text)?.value?.trim().orEmpty()
@@ -36,6 +35,20 @@ class MusePebbleService : BasePebbleListenerService() {
             2 -> WatchBridge.sendHistory(applicationContext)   // 시계 앱을 막 열었음
         }
         return ReceiveResult.Ack
+    }
+
+    /**
+     * 시계가 보낸 숫자 꺼내기. PebbleKit 2는 시계에서 온 숫자를 크기와 상관없이
+     * UInt32·Int32로 바꿔 주므로(UInt 는 Number 가 아님) 종류마다 따로 꺼냄.
+     */
+    private fun intOf(item: PebbleDictionaryItem?): Int? = when (item) {
+        is PebbleDictionaryItem.UInt32 -> item.value.toInt()
+        is PebbleDictionaryItem.Int32 -> item.value
+        is PebbleDictionaryItem.UInt16 -> item.value.toInt()
+        is PebbleDictionaryItem.Int16 -> item.value.toInt()
+        is PebbleDictionaryItem.UInt8 -> item.value.toInt()
+        is PebbleDictionaryItem.Int8 -> item.value.toInt()
+        else -> null
     }
 
     override fun onAppOpened(watchappUUID: UUID, watch: WatchIdentifier) {
